@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#172018">
+<title>Puli Meka - Tiger vs Goat</title>
+<style>
+:root{--bg:#172018;--panel:#243126;--panel2:#304333;--gold:#f2c36b;--cream:#f7edda;--line:#713416;--goat:#f4f0e7;--tiger:#e58b27;--muted:#b9c4b7}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at top,#354a35,#111a13 70%);color:#fff;font-family:Arial,Helvetica,sans-serif;font-size:14px;min-height:100vh}
+button,input{font:inherit}
+button{border:0;border-radius:12px;padding:13px 16px;background:linear-gradient(#f6d28c,#d99b42);color:#2b1b0b;font-weight:800;cursor:pointer;min-height:44px}
+button.secondary{background:#405342;color:#fff;border:1px solid #607660}
+button:disabled{opacity:.45;cursor:not-allowed}
+header{padding:16px 14px 10px;text-align:center}
+h1{margin:0;color:var(--gold);font-size:26px;letter-spacing:2px;text-shadow:0 2px 0 #49280e}
+header p{margin:5px 0 0;color:#d4ddcf}
+main{width:min(100%,760px);margin:auto;padding:8px 12px 24px}
+.panel{background:linear-gradient(145deg,#2d3d30,#1d2a20);border:1px solid #53634e;border-radius:18px;padding:14px;margin:10px 0;box-shadow:0 8px 24px #0005}
+h2{font-size:18px;margin:0 0 12px;color:var(--gold)}
+.menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.menu-grid button{width:100%}
+.wide{width:100%}
+.small{font-size:14px;color:var(--muted);line-height:1.5}
+.hidden{display:none!important}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input{min-width:0;flex:1;background:#101a12;color:#fff;border:1px solid #66765e;border-radius:10px;padding:13px;font-size:16px}
+#gamePanel{padding:10px}
+.statusbar{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:2px 2px 10px}
+.stat{background:#111c13;border:1px solid #53634e;border-radius:10px;padding:9px 11px;flex:1;min-width:110px;text-align:center}
+.stat b{color:var(--gold);display:block;margin-bottom:3px}
+#boardWrap{background:var(--cream);border:5px solid #9c642d;border-radius:14px;padding:4px;overflow:hidden}
+svg{display:block;width:100%;height:auto;touch-action:manipulation}
+.boardline{stroke:var(--line);stroke-width:14;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.node{fill:#f3c36c;stroke:#5d2a12;stroke-width:5;cursor:pointer}
+.node.selected{fill:#45c9ec;stroke:#064e69;stroke-width:7}
+.node.target{fill:#8bdc83;stroke:#236b2b;stroke-width:6}
+.piece{cursor:pointer;stroke:#302015;stroke-width:5}
+.piece.goat{fill:var(--goat)}
+.piece.tiger{fill:var(--tiger)}
+.piece.selected{stroke:#08a8d9;stroke-width:9}
+.piece-label{font-size:14px;font-weight:bold;fill:#1b130c;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+#message{background:#111c13;border-radius:10px;padding:11px;margin:10px 0;color:#fff;line-height:1.45;min-height:42px}
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.controls button{padding:10px 6px}
+#captured{color:#f4d18a}
+footer{text-align:center;color:#9eac9b;padding:14px;font-size:14px}
+@media(max-width:390px){h1{font-size:22px}.panel{padding:10px}.stat{min-width:90px;padding:8px 5px}.controls{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><h1>PULI MEKA</h1><p>Traditional Tiger vs Goat Game</p></header>
+<main>
+<section id="home" class="panel">
+<h2>Choose Game Mode</h2>
+<div class="menu-grid">
+<button onclick="startLocal()">Pass N Play</button>
+<button onclick="showComputer()">Play vs Computer</button>
+<button onclick="showOnline()">Play Online</button>
+<button class="secondary" onclick="showRules()">Game Rules</button>
+</div>
+<p class="small" style="margin-bottom:0">Two players • 4 Tigers • 18 Goats • 24 board points</p>
+</section>
+
+<section id="computerSetup" class="panel hidden">
+<h2>Play vs Computer</h2>
+<p class="small">Choose your side. Computer will play the other side.</p>
+<div class="menu-grid">
+<button onclick="startComputer('goat')">I play Goats</button>
+<button onclick="startComputer('tiger')">I play Tigers</button>
+</div>
+<button class="secondary wide" onclick="backHome()">Back</button>
+</section>
+
+<section id="onlineSetup" class="panel hidden">
+<h2>Online with a Friend</h2>
+<p class="small">Host creates a room and shares the 6-character code. Friend enters that code to join. Both players need internet.</p>
+<button class="wide" onclick="createRoom()">Create Room (Goats)</button>
+<div class="row" style="margin-top:10px"><input id="roomInput" maxlength="6" placeholder="Enter room code"><button onclick="joinRoom()">Join Room (Tigers)</button></div>
+<p id="onlineStatus" class="small"></p>
+<button class="secondary wide" onclick="backHome()">Back</button>
+</section>
+
+<section id="rules" class="panel hidden">
+<h2>How to Play</h2>
+<p class="small"><b>Goats:</b> Place 18 goats, one at a time, on any empty point. After every placement, Tigers get one turn. Once all 18 goats are placed, goats can move one connected point to an empty point.</p>
+<p class="small"><b>Tigers:</b> 4 tigers start on the four middle points of the centre line. A tiger may move one connected point, or jump over exactly one adjacent goat to an empty point beyond it. A double jump is not allowed.</p>
+<p class="small"><b>Winning:</b> Tigers win after capturing 13 goats. Goats win when all tigers have no legal move. Game pieces stop after game over.</p>
+<button class="secondary wide" onclick="backHome()">Back</button>
+</section>
+
+<section id="gamePanel" class="panel hidden">
+<div class="statusbar">
+<div class="stat"><b>TURN</b><span id="turnText">Goats</span></div>
+<div class="stat"><b>GOATS LEFT</b><span id="goatText">18</span></div>
+<div class="stat"><b>CAPTURED</b><span id="capturedText">0 / 13</span></div>
+</div>
+<div id="boardWrap">
+<svg id="board" viewBox="0 0 1400 1020" role="img" aria-label="Puli Meka traditional board"></svg>
+</div>
+<div id="message">Goats: tap any empty point to place a goat.</div>
+<div class="controls">
+<button class="secondary" onclick="newGame()">New Game</button>
+<button class="secondary" onclick="undoSelection()">Clear Select</button>
+<button class="secondary" onclick="shareRoom()">Share Room</button>
+<button class="secondary" onclick="backHome()">Home</button>
+</div>
+<p class="small" id="roleText" style="margin:10px 2px 0">Pass N Play</p>
+</section>
+</main>
+<footer>Made for Puli Meka • Mobile friendly</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+"use strict";
+
+/* Exact 24-point layout traced from the user's latest board photo.
+   Two separate horizontal rectangles; central spine and both diagonals continue through them. */
+const P = [
+ [707,10],                                      // 0 apex
+ [145,160],[610,160],[707,160],[804,160],[1265,160], // 1..5 upper rectangle top
+ [145,370],[480,370],[707,370],[934,370],[1265,370], // 6..10 upper rectangle bottom
+ [85,500],[400,500],[707,500],[1015,500],[1330,500], // 11..15 lower rectangle top
+ [85,710],[270,710],[707,710],[1145,710],[1330,710], // 16..20 lower rectangle bottom
+ [100,990],[707,990],[1320,990]                // 21..23 base
+];
+const LINES = [
+ [1,2,3,4,5], [6,7,8,9,10], [11,12,13,14,15], [16,17,18,19,20], [21,22,23],
+ [0,3,8,13,18,22],
+ [0,2,7,12,17,21], [0,4,9,14,19,23],
+ [1,6], [5,10], [11,16], [15,20]
+];
+const edges = Array.from({length:24},()=>new Set());
+LINES.forEach(line=>{for(let i=0;i<line.length-1;i++){edges[line[i]].add(line[i+1]);edges[line[i+1]].add(line[i]);}});
+const $ = id => document.getElementById(id);
+let state, selected=-1, legalTargets=[], mode="local", humanSide="goat", computerSide=null;
+let roomRef=null, roomCode=null, myUid=null, roomRole=null, applyingRemote=false;
+
+function initialState(){
+ return {tigers:[0,3,8,13], goats:[], captured:0, turn:"goat", gameOver:false, winner:"", message:"Goats: tap any empty point to place a goat."};
+}
+function occupied(s,i){return s.tigers.includes(i)||s.goats.includes(i);}
+function neighbors(i){return [...edges[i]];}
+function goatMoves(s,i){return neighbors(i).filter(n=>!occupied(s,n));}
+function tigerMoves(s,i){
+ const out=[];
+ neighbors(i).forEach(n=>{if(!occupied(s,n))out.push({to:n,capture:-1});});
+ // A tiger may jump exactly one goat along one straight drawn segment.
+ LINES.forEach(line=>{
+  for(let k=0;k<line.length;k++){
+   if(line[k]!==i||k+2>=line.length)continue;
+   const middle=line[k+1], dest=line[k+2];
+   if(s.goats.includes(middle)&&!occupied(s,dest))out.push({to:dest,capture:middle});
+  }
+   for(let k=0;k<line.length;k++){
+    if(line[k]!==i||k-2<0)continue;
+    const middle=line[k-1],dest=line[k-2];
+    if(s.goats.includes(middle)&&!occupied(s,dest))out.push({to:dest,capture:middle});
+   }
+ });
+ const seen=new Map();out.forEach(m=>seen.set(m.to,m));return [...seen.values()];
+}
+function allTigerMoves(s){return s.tigers.flatMap(from=>tigerMoves(s,from).map(m=>({from,...m})));}
+function checkEnd(s){
+ if(s.captured>=13){s.gameOver=true;s.winner="Tigers";s.message="Tigers win! 13 goats captured.";return;}
+ if(allTigerMoves(s).length===0){s.gameOver=true;s.winner="Goats";s.message="Goats win! All tigers are blocked.";return;}
+}
+function showOnly(id){
+ ["home","computerSetup","onlineSetup","rules","gamePanel"].forEach(x=>$(x).classList.add("hidden"));
+ $(id).classList.remove("hidden");
+}
+function backHome(){if(roomRef){roomRef.off();roomRef=null;}showOnly("home");}
+async function shareRoom(){
+ if(!roomCode){say("This is not an online room.");return;}
+ const textToShare="Join my Puli Meka game. Room code: "+roomCode;
+ try{
+  if(navigator.share){await navigator.share({title:"Puli Meka",text:textToShare});}
+  else if(navigator.clipboard){await navigator.clipboard.writeText(textToShare);say("Room code copied: "+roomCode);}
+  else{say(textToShare);}
+ }catch(e){say("Room code: "+roomCode);}
+}
+function showComputer(){showOnly("computerSetup");}
+function showOnline(){showOnly("onlineSetup");}
+function showRules(){showOnly("rules");}
+function startLocal(){mode="local";computerSide=null;state=initialState();selected=-1;showOnly("gamePanel");$("roleText").textContent="Pass N Play • Two players on one device";render();}
+function startComputer(side){mode="computer";humanSide=side;computerSide=side==="goat"?"tiger":"goat";state=initialState();selected=-1;showOnly("gamePanel");$("roleText").textContent="You play "+(side==="goat"?"Goats":"Tigers")+" • Computer plays "+(computerSide==="goat"?"Goats":"Tigers");render();if(state.turn===computerSide)setTimeout(computerTurn,500);}
+function newGame(){if(mode==="online"){say("For an online rematch, create or join a new room.");return;}state=initialState();selected=-1;render();if(mode==="computer"&&state.turn===computerSide)setTimeout(computerTurn,500);}
+function say(msg){$("message").textContent=msg;}
+function render(){
+ const svg=$("board");let out="";
+ LINES.forEach(line=>{const pts=line.map(i=>P[i].join(",")).join(" ");out+=`<polyline class="boardline" points="${pts}"/>`;});
+ P.forEach((p,i)=>{let cls="node";if(legalTargets.some(t=>t.to===i))cls+=" target";if(selected===i)cls+=" selected";out+=`<circle class="${cls}" cx="${p[0]}" cy="${p[1]}" r="14" data-point="${i}"/>`;});
+ state.tigers.forEach(i=>{const p=P[i];out+=`<circle class="piece tiger ${selected===i?"selected":""}" cx="${p[0]}" cy="${p[1]}" r="24" data-piece="tiger" data-point="${i}"/><text class="piece-label" x="${p[0]}" y="${p[1]}">T</text>`;});
+ state.goats.forEach(i=>{const p=P[i];out+=`<circle class="piece goat ${selected===i?"selected":""}" cx="${p[0]}" cy="${p[1]}" r="20" data-piece="goat" data-point="${i}"/><text class="piece-label" x="${p[0]}" y="${p[1]}">G</text>`;});
+ svg.innerHTML=out;
+ svg.querySelectorAll("[data-point]").forEach(el=>el.addEventListener("click",()=>handlePoint(Number(el.dataset.point))));
+ $("turnText").textContent=state.gameOver?state.winner+" won":(state.turn==="goat"?"Goats":"Tigers");
+ $("goatText").textContent=state.goats.length+"/18";
+ $("capturedText").textContent=state.captured+" / 13";
+ say(state.message);
+}
+function isHumanTurn(){if(mode==="computer")return state.turn===humanSide;if(mode==="online")return (roomRole==="host"&&state.turn==="goat")||(roomRole==="guest"&&state.turn==="tiger");return true;}
+function handlePoint(i){
+ if(state.gameOver||!isHumanTurn())return;
+ if(state.turn==="goat"){
+  if(state.goats.length<18){
+   if(occupied(state,i)){say("Choose an empty point to place a goat.");return;}
+   state.goats.push(i);state.turn="tiger";state.message="Tiger turn: select a tiger, then choose a highlighted point.";selected=-1;legalTargets=[];afterMove();return;
+  }
+  if(selected<0){if(!state.goats.includes(i)){say("Select one of your goats.");return;}selected=i;legalTargets=goatMoves(state,i).map(to=>({to}));say(legalTargets.length?"Choose a green point to move the goat.":"That goat has no legal move.");render();return;}
+  if(i===selected){undoSelection();return;}
+  if(legalTargets.some(m=>m.to===i)){state.goats=state.goats.map(x=>x===selected?i:x);selected=-1;legalTargets=[];state.turn="tiger";state.message="Tiger turn.";afterMove();return;}
+  if(state.goats.includes(i)){selected=i;legalTargets=goatMoves(state,i).map(to=>({to}));render();return;}
+  say("Choose a highlighted empty point.");return;
+ }
+ if(selected<0){if(!state.tigers.includes(i)){say("Select a tiger.");return;}selected=i;legalTargets=tigerMoves(state,i);say(legalTargets.length?"Choose a green point. Tigers can jump one goat.":"This tiger has no move.");render();return;}
+ if(i===selected){undoSelection();return;}
+ const move=legalTargets.find(m=>m.to===i);
+ if(move){state.tigers=state.tigers.map(x=>x===selected?i:x);if(move.capture>=0){state.goats=state.goats.filter(x=>x!==move.capture);state.captured++;}selected=-1;legalTargets=[];state.turn="goat";state.message=move.capture>=0?"Tiger captured a goat. Goat turn.":"Goat turn.";afterMove();return;}
+ if(state.tigers.includes(i)){selected=i;legalTargets=tigerMoves(state,i);render();return;}
+ say("Choose a highlighted empty point.");
+}
+function undoSelection(){selected=-1;legalTargets=[];render();}
+function afterMove(){
+ checkEnd(state);render();syncOnline();
+ if(!state.gameOver&&mode==="computer"&&state.turn===computerSide)setTimeout(computerTurn,450);
+}
+function computerTurn(){
+ if(!state||state.gameOver||mode!=="computer"||state.turn!==computerSide)return;
+ if(state.turn==="goat"){
+  if(state.goats.length<18){
+   const empties=P.map((_,i)=>i).filter(i=>!occupied(state,i));
+   const pick=empties[Math.floor(Math.random()*empties.length)];
+   state.goats.push(pick);state.turn="tiger";state.message="Computer placed a goat.";afterMove();return;
+  }
+  const moves=state.goats.flatMap(from=>goatMoves(state,from).map(to=>({from,to})));
+  if(!moves.length){state.gameOver=true;state.winner="Tigers";state.message="Tigers win! Goats cannot move.";render();return;}
+  const m=moves[Math.floor(Math.random()*moves.length)];
+  state.goats=state.goats.map(x=>x===m.from?m.to:x);state.turn="tiger";state.message="Computer moved a goat.";afterMove();return;
+ }
+ const moves=allTigerMoves(state);
+ if(!moves.length){state.gameOver=true;state.winner="Goats";state.message="Goats win! All tigers are blocked.";render();return;}
+ // Prefer a capture; otherwise choose a move that opens space.
+ const captures=moves.filter(m=>m.capture>=0);
+ const m=(captures.length?captures:moves)[Math.floor(Math.random()*(captures.length?captures.length:moves.length))];
+ state.tigers=state.tigers.map(x=>x===m.from?m.to:x);
+ if(m.capture>=0){state.goats=state.goats.filter(x=>x!==m.capture);state.captured++;}
+ state.turn="goat";state.message=m.capture>=0?"Computer tiger captured a goat.":"Computer moved a tiger.";afterMove();
+}
+
+/* Firebase online rooms: host is Goat player, guest is Tiger player.
+   Verify these values against Firebase Console > Project settings > Your apps. */
+const firebaseConfig={
+ apiKey:"AIzaSyBINpJQB5zWT8cJ2MpVCzCP-pzvJvijXwk",
+ authDomain:"puli-meka-31bb9.firebaseapp.com",
+ databaseURL:"https://puli-meka-31bb9-default-rtdb.firebaseio.com",
+ projectId:"puli-meka-31bb9",
+ storageBucket:"puli-meka-31bb9.firebasestorage.app",
+ messagingSenderId:"9662106020",
+ appId:"1:9662106020:web:1c44dd0afa5a5108d65931",
+ measurementId:"G-9J737RNE5M"
+};
+let firebaseReady=false;
+try{if(window.firebase){firebase.initializeApp(firebaseConfig);firebaseReady=true;}}catch(e){firebaseReady=!!(window.firebase&&firebase.apps.length);}
+async function ensureAuth(){
+ if(!firebaseReady)throw new Error("Firebase SDK did not load. Check your internet connection.");
+ const auth=firebase.auth();if(!auth.currentUser)await auth.signInAnonymously();myUid=auth.currentUser.uid;
+}
+function randomCode(){return Math.random().toString(36).slice(2,8).toUpperCase();}
+async function createRoom(){
+ try{
+  $("onlineStatus").textContent="Connecting...";
+  await ensureAuth();roomCode=randomCode();roomRole="host";roomRef=firebase.database().ref("rooms/"+roomCode);
+  state=initialState();
+  await roomRef.set({hostUid:myUid,guestUid:"",state:state,createdAt:Date.now()});
+  $("onlineStatus").textContent="Room "+roomCode+" created. Share this code with your friend. Waiting for friend...";
+  mode="online";showOnly("gamePanel");$("roleText").textContent="Online room "+roomCode+" • You are Goats";
+  listenRoom();
+ }catch(e){$("onlineStatus").textContent="Could not create room: "+e.message;}
+}
+async function joinRoom(){
+ try{
+  const code=$("roomInput").value.trim().toUpperCase();
+  if(code.length!==6){$("onlineStatus").textContent="Enter the 6-character room code.";return;}
+  $("onlineStatus").textContent="Joining...";
+  await ensureAuth();roomCode=code;roomRole="guest";roomRef=firebase.database().ref("rooms/"+roomCode);
+  const snap=await roomRef.once("value");if(!snap.exists())throw new Error("Room not found. Check the code.");
+  const data=snap.val();if(data.guestUid&&data.guestUid!==myUid)throw new Error("This room already has two players.");
+  await roomRef.child("guestUid").set(myUid);
+  mode="online";state=data.state||initialState();$("onlineStatus").textContent="Joined room "+roomCode;
+  showOnly("gamePanel");$("roleText").textContent="Online room "+roomCode+" • You are Tigers";
+  listenRoom();
+ }catch(e){$("onlineStatus").textContent="Could not join: "+e.message;}
+}
+function listenRoom(){
+ if(!roomRef)return;
+ roomRef.on("value",snap=>{
+  if(!snap.exists())return;
+  const data=snap.val();
+  if(roomRole==="host"&&data.guestUid)$("roleText").textContent="Online room "+roomCode+" • Friend connected";
+  if(data.state&&!applyingRemote){state=data.state;selected=-1;legalTargets=[];render();}
+ });
+}
+function syncOnline(){
+ if(mode!=="online"||!roomRef||applyingRemote)return;
+ applyingRemote=true;
+ roomRef.child("state").set(state).then(()=>{applyingRemote=false;}).catch(e=>{applyingRemote=false;say("Online sync error: "+e.message);});
+}
+</script>
+</body>
+</html>
