@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#172018">
+<title>Puli Meka - Tiger vs Goat</title>
+<style>
+:root{--bg:#172018;--panel:#243126;--panel2:#304333;--gold:#f2c66d;--cream:#f4e8c9;--line:#d8bd82;--muted:#b9c5b7;--red:#d95d4f;--green:#8ac28a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#344a36,#111a13 65%);color:#fff;font-family:system-ui,Arial,sans-serif;min-height:100vh}
+button,input{font:inherit}button{border:1px solid #80683e;background:linear-gradient(#4b5e43,#293b2b);color:#fff;border-radius:12px;padding:11px 14px;font-weight:700;cursor:pointer}button:active{transform:scale(.98)}button.primary{background:linear-gradient(#f4d58b,#c7953e);color:#241b0d;border:0}button:disabled{opacity:.4}
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;gap:8px}.brand{font-weight:1000;letter-spacing:2px;color:var(--gold);font-size:22px}.coins{background:#3d3420;border:1px solid #a9894d;padding:8px 12px;border-radius:20px;color:#ffe3a1;font-weight:800}
+main{max-width:900px;margin:auto;padding:8px 12px 30px}.panel{background:linear-gradient(145deg,#2c3c2e,#1c2a20);border:1px solid #536247;border-radius:18px;padding:14px;margin:10px 0;box-shadow:0 8px 24px #0005}
+h1,h2,h3{margin:5px 0 12px}h1{text-align:center;color:var(--gold);font-size:28px}.sub{text-align:center;color:var(--muted);font-size:13px}
+.menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.menu-grid button{min-height:58px}.wide{width:100%}.hidden{display:none!important}
+.stats{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#e9d9b3;font-size:13px}.game-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.board-wrap{background:radial-gradient(circle,#5a4930,#292519);border:5px solid #9b7945;border-radius:18px;padding:6px;max-width:600px;margin:auto;width:100%}svg{width:100%;height:auto;display:block;touch-action:manipulation}.edge{stroke:var(--line);stroke-width:7;stroke-linecap:round;opacity:.9}.node{fill:#e7d5aa;stroke:#5b4727;stroke-width:4}.node.target{fill:#8ed08b;stroke:#fff;stroke-width:6}.piece{font-size:42px;dominant-baseline:middle;text-anchor:middle;pointer-events:none}.point{cursor:pointer}.info{text-align:center;font-weight:800;color:#ffe4a4;min-height:28px}.captured{color:#ffb0a5}.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.actions button{flex:1;min-width:100px}.modal{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:18px;z-index:5}.modal-card{width:min(440px,100%);background:#243126;border:1px solid #a9894d;border-radius:18px;padding:18px}.modal-card input{width:100%;padding:12px;border-radius:10px;border:1px solid #88734d;background:#111a13;color:white;margin:8px 0}.small{font-size:12px;color:#c1cbbd}.level-list{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}.level-list button{padding:10px 4px}.locked{opacity:.35}.shoprow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border-bottom:1px solid #52614e}.footer{text-align:center;color:#91a08f;font-size:11px;padding:18px}
+@media(min-width:700px){.game-layout{grid-template-columns:1.25fr .75fr;align-items:start}.board-wrap{max-width:560px}.menu-grid{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="brand">🐅 PULI MEKA</div><div class="coins">🪙 <span id="coinCount">100</span></div></header>
+<main>
+<section id="home" class="panel">
+<h1>పులి - మేకల ఆట</h1><p class="sub">TIGER vs GOAT • Strategy Board Game</p>
+<div class="menu-grid">
+<button class="primary" onclick="startMode('computer')">🤖 Play Computer</button>
+<button onclick="startMode('local')">👥 Pass N Play</button>
+<button onclick="openOnline()">🌐 Online Friends</button>
+<button onclick="showLevels()">🏆 Levels</button>
+<button onclick="showShop()">🛍️ Shop</button>
+<button onclick="claimReward()">🎁 Free Rewards</button>
+<button onclick="spinReward()">🎡 Spin & Win</button>
+<button onclick="showProfile()">👤 Profile</button>
+<button onclick="showSettings()">⚙️ Settings</button>
+</div>
+<p class="sub">100 Levels • Win చేసి తర్వాత Level unlock చేయండి</p>
+</section>
+<section id="levels" class="panel hidden"><h2>🏆 Select Level</h2><p class="small">ఒక Level గెలిస్తే తర్వాత Level unlock అవుతుంది.</p><div id="levelGrid" class="level-list"></div><button class="wide" onclick="goHome()">⬅ Home</button></section>
+<section id="game" class="panel hidden">
+<div class="stats"><span id="modeLabel">Mode</span><span id="levelLabel">Level 1</span><span id="turnLabel">Goat Turn</span></div>
+<div class="game-layout">
+<div class="board-wrap"><svg id="board" viewBox="0 0 900 1000" aria-label="Puli Meka board"></svg></div>
+<div>
+<div id="status" class="info">మేకను ఎంచుకోండి</div>
+<div class="stats"><span>🐐 మిగిలిన మేకలు: <b id="goatsLeft">18</b></span><span class="captured">Captured: <b id="captured">0</b>/13</span></div>
+<div class="panel"><b>ఆట నియమాలు</b><p class="small">మొదట 4 పులులు బోర్డుపై ఉంటాయి. 18 మేకలను ఒక్కొక్కటిగా పెట్టాలి. ప్రతి మేక placement తర్వాత పులి turn వస్తుంది. పులి ఒక మేకను దాటి ఖాళీ point లోకి jump చేస్తే capture. 13 మేకలు పట్టుకుంటే పులులు గెలుస్తాయి. పులులకు moves లేకపోతే మేకలు గెలుస్తాయి.</p></div>
+<div class="actions"><button onclick="restartGame()">↻ Restart</button><button onclick="goHome()">⌂ Home</button></div>
+</div></div>
+</section>
+<section id="shop" class="panel hidden"><h2>🛍️ Shop</h2><div id="shopItems"></div><button class="wide" onclick="goHome()">⬅ Home</button></section>
+<section id="profile" class="panel hidden"><h2>👤 Player Profile</h2><p>Player: <b>Player 1</b></p><p>Coins: <b id="profileCoins">100</b></p><p>Unlocked Levels: <b id="unlockedCount">1</b>/100</p><button class="wide" onclick="goHome()">⬅ Home</button></section>
+<section id="settings" class="panel hidden"><h2>⚙️ Settings</h2><p class="small">Game sound and display settings</p><button class="wide" onclick="toggleTheme()">🌗 Change Board Theme</button><br><br><button class="wide" onclick="goHome()">⬅ Home</button></section>
+</main>
+<div id="modal" class="modal hidden"><div class="modal-card" id="modalContent"></div></div>
+<div class="footer">PULI MEKA • Single-file mobile game prototype</div>
+<script>
+const P=[[450,35],[250,170],[450,170],[650,170],[90,350],[270,350],[450,350],[630,350],[810,350],[90,535],[270,535],[450,535],[630,535],[810,535],[90,720],[270,720],[450,720],[630,720],[810,720],[250,875],[450,875],[650,875],[350,970],[550,970]];
+const LINES=[[1,2,3],[4,5,6,7,8],[9,10,11,12,13],[14,15,16,17,18],[19,20,21],[0,2,6,11,16,20],[0,1,5,10,15,19],[0,3,7,12,17,21],[0,4,9,14,18,22],[2,5,9],[2,7,13],[2,10,14],[2,12,18],[2,15,19],[2,17,21],[6,10,15],[6,12,17],[11,15,19],[11,17,21],[16,20,22,23]];
+const ADJ=Array.from({length:24},()=>new Set());
+LINES.forEach(line=>line.forEach((v,i)=>{if(i){ADJ[v].add(line[i-1]);ADJ[line[i-1]].add(v)}}));
+let state,mode='local',level=1,unlocked=+(localStorage.pmUnlocked||1),coins=+(localStorage.pmCoins||100),theme=0,selected=-1,gameOver=false;
+const $=id=>document.getElementById(id);
+function save(){localStorage.pmUnlocked=unlocked;localStorage.pmCoins=coins;$('coinCount').textContent=coins}
+function hideAll(){['home','levels','game','shop','profile','settings'].forEach(x=>$(x).classList.add('hidden'))}
+function goHome(){hideAll();$('home').classList.remove('hidden');$('modal').classList.add('hidden');save()}
+function showLevels(){hideAll();$('levels').classList.remove('hidden');let g=$('levelGrid');g.innerHTML='';for(let i=1;i<=100;i++){let b=document.createElement('button');b.textContent=i;b.disabled=i>unlocked;b.className=i>unlocked?'locked':'';b.onclick=()=>{level=i;startMode('computer')};g.appendChild(b)}}
+function startMode(m){mode=m;level=level||1;hideAll();$('game').classList.remove('hidden');$('modeLabel').textContent=m==='computer'?'🤖 Computer':'👥 Pass N Play';$('levelLabel').textContent='Level '+level;restartGame()}
+function restartGame(){state={tigers:[0,3,8,13],goats:Array(24).fill(false),placed:0,captured:0,turn:'goat'};selected=-1;gameOver=false;render();message('మేకను ఖాళీ point లో పెట్టండి')}
+function message(s){$('status').textContent=s}
+function render(){let svg=$('board');svg.innerHTML='';LINES.forEach(line=>{for(let i=1;i<line.length;i++){let a=P[line[i-1]],b=P[line[i]],el=document.createElementNS('http://www.w3.org/2000/svg','line');el.setAttribute('x1',a[0]);el.setAttribute('y1',a[1]);el.setAttribute('x2',b[0]);el.setAttribute('y2',b[1]);el.setAttribute('class','edge');svg.appendChild(el)}});
+P.forEach((p,i)=>{let g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','point');g.onclick=()=>tap(i);let c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',p[0]);c.setAttribute('cy',p[1]);c.setAttribute('r',selected===i?25:18);c.setAttribute('class','node'+(selected===i?' target':''));g.appendChild(c);let t=state.tigers.indexOf(i);if(t>=0){let tx=document.createElementNS('http://www.w3.org/2000/svg','text');tx.setAttribute('x',p[0]);tx.setAttribute('y',p[1]+2);tx.setAttribute('class','piece');tx.textContent='🐅';g.appendChild(tx)}else if(state.goats[i]){let tx=document.createElementNS('http://www.w3.org/2000/svg','text');tx.setAttribute('x',p[0]);tx.setAttribute('y',p[1]+2);tx.setAttribute('class','piece');tx.textContent='🐐';g.appendChild(tx)}svg.appendChild(g)});
+$('goatsLeft').textContent=18-state.placed;$('captured').textContent=state.captured;$('turnLabel').textContent=state.turn==='goat'?'Goat Turn':'Tiger Turn'}
+function occupied(i){return state.tigers.includes(i)||state.goats[i]}
+function tap(i){if(gameOver)return;if(mode==='computer'&&state.turn==='tiger')return;
+ if(state.turn==='goat'){
+  if(state.placed<18){if(occupied(i)){message('ఖాళీ point ఎంచుకోండి');return}state.goats[i]=true;state.placed++;state.turn='tiger';selected=-1;render();if(state.placed===18)message('18 మేకలు పెట్టబడ్డాయి. ఇప్పుడు మేకలు కూడా కదలవచ్చు.');else message('పులి turn');if(mode==='computer')setTimeout(computerTiger,450);return}
+  if(selected<0){if(state.goats[i]){selected=i;render();message('మేక వెళ్లాల్సిన ఖాళీ point ఎంచుకోండి')}return}
+  if(state.goats[i]){selected=i;render();return}
+  if(!ADJ[selected].has(i)||occupied(i)){message('పక్కనున్న ఖాళీ point మాత్రమే');return}
+  state.goats[i]=true;state.goats[selected]=false;selected=-1;state.turn='tiger';render();if(mode==='computer')setTimeout(computerTiger,450);else message('పులి turn');return;
+ }
+ if(state.turn==='tiger'){if(state.tigers.includes(i)){selected=i;render();message('పులి వెళ్లే point ఎంచుకోండి');return}if(selected<0)return;moveTiger(selected,i)}
+}
+function moveTiger(from,to){if(!ADJ[from].has(to)&&!canJump(from,to)){message('చెల్లని move');return}if(occupied(to)){message('ఆ point ఖాళీగా లేదు');return}
+ if(canJump(from,to)){let mid=[...ADJ[from]].find(m=>ADJ[m].has(to)&&state.goats[m]);if(mid===undefined){message('ఒక మేకను మాత్రమే jump చేయవచ్చు');return}state.goats[mid]=false;state.captured++}
+ let k=state.tigers.indexOf(from);state.tigers[k]=to;selected=-1;state.turn='goat';render();if(state.captured>=13){endGame('🐅 పులులు గెలిచాయి! 13 మేకలు పట్టుకున్నాయి.');return}if(!hasTigerMove()){endGame('🐐 మేకలు గెలిచాయి! పులులు block అయ్యాయి.');return}message('మేక turn')}
+function canJump(from,to){return [...ADJ[from]].some(m=>state.goats[m]&&ADJ[m].has(to))}
+function tigerMoves(from){let moves=[];ADJ[from].forEach(n=>{if(!occupied(n))moves.push(n);else if(state.goats[n])ADJ[n].forEach(z=>{if(!occupied(z)&&ADJ[n].has(z))moves.push(z)})});return moves}
+function hasTigerMove(){return state.tigers.some(t=>tigerMoves(t).length)}
+function computerTiger(){if(gameOver||state.turn!=='tiger')return;let opts=[];state.tigers.forEach(t=>tigerMoves(t).forEach(to=>opts.push([t,to])));if(!opts.length){endGame('🐐 మేకలు గెలిచాయి! పులులు block అయ్యాయి.');return}let capture=opts.find(([a,b])=>canJump(a,b));let m=capture||opts[Math.floor(Math.random()*opts.length)];moveTiger(m[0],m[1])}
+function endGame(txt){gameOver=true;message(txt);if(txt.includes('పులులు గెలిచాయి')){coins+=20}else{coins+=30;unlocked=Math.max(unlocked,Math.min(100,level+1))}save();setTimeout(()=>alert(txt+'\\nCoins reward added.'),80)}
+function showShop(){hideAll();$('shop').classList.remove('hidden');let items=[['🐅 White Tiger',80],['🐅 Wild Tiger',120],['🐐 White Goat',60],['🐐 Baby Goat',130],['🌳 Royal Gold Board',100],['🌌 Neon Blue Board',140]];$('shopItems').innerHTML='';items.forEach(([n,c])=>{let d=document.createElement('div');d.className='shoprow';let s=document.createElement('span');s.textContent=n+' — '+c+' coins';let b=document.createElement('button');b.textContent='Buy';b.onclick=()=>{if(coins>=c){coins-=c;save();alert(n+' purchased!')}else alert('Coins సరిపోవు')};d.append(s,b);$('shopItems').append(d)})}
+function claimReward(){coins+=25;save();alert('🎁 25 coins claimed!')}
+function spinReward(){let r=[10,20,30,50,100][Math.floor(Math.random()*5)];coins+=r;save();alert('🎡 You won '+r+' coins!')}
+function showProfile(){hideAll();$('profile').classList.remove('hidden');$('profileCoins').textContent=coins;$('unlockedCount').textContent=unlocked}
+function showSettings(){hideAll();$('settings').classList.remove('hidden')}
+function toggleTheme(){theme=(theme+1)%2;document.documentElement.style.setProperty('--line',theme?'#8ad9ed':'#d8bd82');alert('Board theme changed')}
+function openOnline(){$('modalContent').innerHTML='<h2>🌐 Online Friends</h2><p>Room Code ద్వారా ఇద్దరు players join అవ్వగలరు. Online sync కోసం Firebase config + Realtime Database Rules connect చేయాలి.</p><input id="roomCode" placeholder="Enter 6-digit room code" maxlength="6"><button class="primary wide" onclick="createRoom()">Create Room</button><br><br><button class="wide" onclick="joinRoom()">Join Room</button><p class="small">ఈ build లో Online buttons UI మాత్రమే; Firebase credentials కలపకపోతే live multiplayer పనిచేయదు.</p><button class="wide" onclick="closeModal()">Close</button>';$('modal').classList.remove('hidden')}
+function createRoom(){let c=Math.random().toString(36).slice(2,8).toUpperCase();$('roomCode').value=c;alert('Room code: '+c+'\\nFirebase connection ఇంకా configure చేయాలి.')}
+function joinRoom(){let c=$('roomCode').value.trim();if(c.length!==6){alert('6-character room code enter చేయండి');return}alert('Room '+c+' కోసం Firebase connection అవసరం.')}
+function closeModal(){$('modal').classList.add('hidden')}
+save();
+</script>
+</body>
+</html>
