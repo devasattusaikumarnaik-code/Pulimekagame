@@ -62,4 +62,6 @@ function showReady(r){const myTeam=role==='host'?r.hostRole:(r.hostRole==='tiger
 async function setReady(){const key=role==='host'?'hostReady':'guestReady';try{await roomRef.transaction(r=>{if(!r)return r;r[key]=true;if(r.hostReady&&r.guestReady)r.status='playing';return r});}catch(e){alert('Ready failed: '+e.message)}}
 function pushOnline(){if(roomRef&&S)roomRef.child('game').set(S).catch(e=>say('Sync error: '+e.message))}
 window.addEventListener('beforeunload',stopListen);
-</script></body></html>
+</script>
+</body>
+</html>
