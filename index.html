@@ -1,0 +1,377 @@
+
+<!doctype html>
+<html lang="te">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#172018">
+<title>పులి మేక</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101811;color:#fff8e9;font-family:Arial,sans-serif;text-align:center}
+header{padding:16px;background:#1d3022;color:#f5d58c;font-size:25px;font-weight:bold}
+main{max-width:650px;margin:auto;padding:12px}
+.panel{background:#203326;border:1px solid #647d58;border-radius:16px;padding:16px;margin:12px 0}
+h2{color:#f5d58c}
+button{border:0;border-radius:12px;background:#e9bd70;color:#182019;font-weight:bold;font-size:17px;padding:14px 20px;margin:7px;cursor:pointer}
+button.secondary{background:#526c50;color:white}
+.hidden{display:none!important}
+#boardWrap{background:#293d2b;border:3px solid #c39b58;border-radius:16px;padding:5px}
+svg{width:100%;height:auto;display:block;touch-action:manipulation}
+.boardline{stroke:#e9d4a5;stroke-width:8;stroke-linecap:round}
+.node{fill:#f7e5bd;stroke:#9c733a;stroke-width:3;cursor:pointer}
+.node.target{fill:#65e69a;stroke:white;stroke-width:5}
+.node.selected{fill:#ffbd38;stroke:white;stroke-width:6}
+.piece{font-size:43px;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+#captured{font-size:22px;color:#ffda82;font-weight:bold;margin:12px}
+#status{font-size:18px;margin:10px}
+#message{font-size:20px;color:#f5d58c;min-height:30px;margin:12px}
+</style>
+</head>
+<body>
+<header>🐯 పులి మేక 🐐</header>
+<main>
+
+<section id="home" class="panel">
+<h2>పులి మేక ఆట</h2>
+<p>మీ ఆటను ఎంచుకోండి</p>
+<button onclick="chooseMode('computer')">కంప్యూటర్‌తో ఆడండి</button>
+<button class="secondary" onclick="chooseMode('local')">ఇద్దరు కలిసి ఆడండి</button>
+</section>
+
+<section id="sidePage" class="panel hidden">
+<h2>మీరు ఏ వైపు ఆడతారు?</h2>
+<button onclick="startGame('tiger')">🐯</button>
+<button onclick="startGame('goat')">🐐</button>
+<br>
+<button class="secondary" onclick="goHome()">Home</button>
+</section>
+
+<section id="game" class="hidden">
+<div class="panel">
+<div id="status"></div>
+<div id="captured">Captured: 0/10</div>
+<div id="message"></div>
+</div>
+<div id="boardWrap">
+<svg id="board" viewBox="0 0 1000 740"></svg>
+</div>
+<div class="panel">
+<button class="secondary" onclick="resetGame()">మళ్లీ ప్రారంభించు</button>
+<button onclick="goHome()">Home</button>
+</div>
+</section>
+</main>
+
+<script>
+"use strict";
+
+const NS="http://www.w3.org/2000/svg";
+let mode="computer",human="tiger";
+let pts=[],lines=[],adj={};
+let tigers=[],goats=[],captured=0,goatsPlaced=0;
+let turn="goat",selected=null,targets=[],over=false,timer=null;
+
+function P(x,y){return `${x},${y}`}
+
+function buildBoard(){
+ const apex=P(500,20);
+ const ys=[120,270,370,520];
+ const rowXs=[
+  [100,437,500,563,900],
+  [100,342,500,658,900],
+  [60,279,500,721,940],
+  [60,184,500,816,940]
+ ];
+ const rows=ys.map((y,i)=>rowXs[i].map(x=>P(x,y)));
+ const left=P(70,700),center=P(500,700),right=P(930,700);
+
+ lines=[
+  [apex,...ys.map((y,i)=>P(rowXs[i][1],y)),left],
+  [apex,...ys.map((y,i)=>P(rowXs[i][3],y)),right],
+  [apex,...ys.map(y=>P(500,y)),center],
+  rows[0],rows[1],rows[2],rows[3],
+  [left,center,right],
+  [P(100,120),P(100,270)],
+  [P(900,120),P(900,270)],
+  [P(60,370),P(60,520)],
+  [P(940,370),P(940,520)]
+ ];
+
+ pts=[...new Set(lines.flat())];
+ adj={};
+ pts.forEach(p=>adj[p]=new Set());
+ lines.forEach(line=>{
+  for(let i=0;i<line.length-1;i++){
+   adj[line[i]].add(line[i+1]);
+   adj[line[i+1]].add(line[i]);
+  }
+ });
+}
+
+function occupied(p){return tigers.includes(p)||goats.includes(p)}
+
+function tigerMoves(from){
+ let moves=[];
+ for(const to of adj[from]||[]){
+  if(!occupied(to))moves.push({to,cap:null});
+ }
+ lines.forEach(line=>{
+  for(let i=0;i<line.length-2;i++){
+   const a=line[i],b=line[i+1],c=line[i+2];
+   if(from===a && goats.includes(b) && !occupied(c))
+    moves.push({to:c,cap:b});
+   if(from===c && goats.includes(b) && !occupied(a))
+    moves.push({to:a,cap:b});
+  }
+ });
+ return [...new Map(moves.map(m=>[m.to,m])).values()];
+}
+
+function goatMoves(from){
+ return [...(adj[from]||[])].filter(p=>!occupied(p));
+}
+
+function legalFor(side){
+ let result=[];
+ const pieces=side==="tiger"?tigers:goats;
+ pieces.forEach(from=>{
+  const moves=side==="tiger"?tigerMoves(from):goatMoves(from);
+  moves.forEach(m=>result.push({from,to:m.to,cap:m.cap||null}));
+ });
+ return result;
+}
+
+function chooseMode(m){
+ mode=m;
+ show("sidePage");
+}
+
+function show(id){
+ ["home","sidePage","game"].forEach(x=>
+  document.getElementById(x).classList.toggle("hidden",x!==id)
+ );
+}
+
+function goHome(){
+ clearTimeout(timer);
+ show("home");
+}
+
+function startGame(side){
+ human=side;
+ resetGame();
+}
+
+function resetGame(){
+ clearTimeout(timer);
+ buildBoard();
+ tigers=[P(500,20),P(500,120),P(500,270),P(500,370)];
+ goats=[];
+ captured=0;
+ goatsPlaced=0;
+ turn="goat";
+ selected=null;
+ targets=[];
+ over=false;
+ document.getElementById("message").textContent="మేకలు ఒక్కొక్కటిగా పెట్టండి.";
+ show("game");
+ render();
+ if(mode==="computer" && human==="goat")scheduleComputer();
+}
+
+function drawPiece(p,emoji){
+ const [x,y]=p.split(",").map(Number);
+ const el=document.createElementNS(NS,"text");
+ el.setAttribute("x",x);
+ el.setAttribute("y",y);
+ el.setAttribute("class","piece");
+ el.textContent=emoji;
+ document.getElementById("board").appendChild(el);
+}
+
+function render(){
+ const svg=document.getElementById("board");
+ svg.innerHTML="";
+
+ lines.forEach(line=>{
+  for(let i=0;i<line.length-1;i++){
+   const [x1,y1]=line[i].split(",").map(Number);
+   const [x2,y2]=line[i+1].split(",").map(Number);
+   const el=document.createElementNS(NS,"line");
+   el.setAttribute("x1",x1);el.setAttribute("y1",y1);
+   el.setAttribute("x2",x2);el.setAttribute("y2",y2);
+   el.setAttribute("class","boardline");
+   svg.appendChild(el);
+  }
+ });
+
+ pts.forEach(p=>{
+  const [x,y]=p.split(",").map(Number);
+  const el=document.createElementNS(NS,"circle");
+  el.setAttribute("cx",x);el.setAttribute("cy",y);
+  el.setAttribute("r",targets.includes(p)?19:13);
+  el.setAttribute("class","node"+
+   (targets.includes(p)?" target":"")+
+   (selected===p?" selected":""));
+  el.addEventListener("click",()=>tap(p));
+  svg.appendChild(el);
+ });
+
+ tigers.forEach(p=>drawPiece(p,"🐯"));
+ goats.forEach(p=>drawPiece(p,"🐐"));
+
+ document.getElementById("captured").textContent=`Captured: ${captured}/10`;
+
+ let s=turn==="tiger"?"పులుల వంతు 🐯":"మేకల వంతు 🐐";
+ if(goatsPlaced<18)s+=` | మేకలు ${goatsPlaced}/18`;
+ if(mode==="computer")s+=turn===human?" | మీ వంతు":" | కంప్యూటర్ వంతు";
+ document.getElementById("status").textContent=s;
+}
+
+function isComputerTurn(){
+ return mode==="computer" && turn!==human;
+}
+
+function tap(p){
+ if(over||isComputerTurn())return;
+
+ if(selected && targets.includes(p)){
+  movePiece(selected,p);
+  return;
+ }
+
+ if(turn==="goat" && goatsPlaced<18){
+  if(!occupied(p)){
+   goats.push(p);
+   goatsPlaced++;
+   turn="tiger";
+   selected=null;targets=[];
+   afterTurn();
+  }
+  return;
+ }
+
+ const pieces=turn==="tiger"?tigers:goats;
+ if(pieces.includes(p)){
+  selected=p;
+  targets=(turn==="tiger"?tigerMoves(p):goatMoves(p)).map(m=>m.to);
+ }else{
+  selected=null;targets=[];
+ }
+ render();
+}
+
+function movePiece(from,to){
+ if(over)return;
+
+ if(turn==="tiger"){
+  const move=tigerMoves(from).find(m=>m.to===to);
+  if(!move)return;
+  tigers=tigers.map(p=>p===from?to:p);
+  if(move.cap){
+   goats=goats.filter(p=>p!==move.cap);
+   captured++;
+  }
+ }else{
+  if(!goatMoves(from).includes(to))return;
+  goats=goats.map(p=>p===from?to:p);
+ }
+
+ turn=turn==="tiger"?"goat":"tiger";
+ selected=null;targets=[];
+ afterTurn();
+}
+
+function afterTurn(){
+ render();
+
+ if(captured>=10){
+  finish("పులులు గెలిచాయి! 🐯");
+  return;
+ }
+
+ if(goatsPlaced===18 && legalFor("tiger").length===0){
+  finish("మేకలు గెలిచాయి! 🐐");
+  return;
+ }
+
+ if(isComputerTurn())scheduleComputer();
+}
+
+function finish(msg){
+ over=true;
+ clearTimeout(timer);
+ render();
+ document.getElementById("status").textContent="ఆట ముగిసింది";
+ document.getElementById("message").textContent=msg;
+}
+
+function scheduleComputer(){
+ clearTimeout(timer);
+ timer=setTimeout(computerMove,600);
+}
+
+function computerMove(){
+ if(over||!isComputerTurn())return;
+
+ // కంప్యూటర్ మేకగా ఉంటే మేకలు పెడుతుంది
+ if(turn==="goat" && goatsPlaced<18){
+  const empty=pts.filter(p=>!occupied(p));
+  if(!empty.length)return;
+
+  let best=empty[0],bestScore=Infinity;
+  empty.forEach(p=>{
+   goats.push(p);
+   const danger=tigers.reduce((n,t)=>
+    n+tigerMoves(t).filter(m=>m.cap).length,0);
+   goats.pop();
+   const score=danger+Math.random()*0.2;
+   if(score<bestScore){bestScore=score;best=p;}
+  });
+
+  goats.push(best);
+  goatsPlaced++;
+  turn="tiger";
+  afterTurn();
+  return;
+ }
+
+ const moves=legalFor(turn);
+ if(!moves.length){
+  if(turn==="tiger"&&goatsPlaced===18)
+   finish("మేకలు గెలిచాయి! 🐐");
+  return;
+ }
+
+ let chosen=null;
+
+ if(turn==="tiger"){
+  const captures=moves.filter(m=>m.cap);
+  const options=captures.length?captures:moves;
+  chosen=options[Math.floor(Math.random()*options.length)];
+ }else{
+  let bestScore=Infinity;
+  moves.forEach(m=>{
+   const i=goats.indexOf(m.from);
+   goats[i]=m.to;
+   const danger=tigers.reduce((n,t)=>
+    n+tigerMoves(t).filter(x=>x.cap).length,0);
+   goats[i]=m.from;
+   const score=danger+Math.random()*0.2;
+   if(score<bestScore){bestScore=score;chosen=m;}
+  });
+ }
+
+ if(chosen)movePiece(chosen.from,chosen.to);
+}
+
+// పేజీ మొదలైనప్పుడు Home మాత్రమే చూపించాలి
+document.addEventListener("DOMContentLoaded",()=>{
+ buildBoard();
+ show("home");
+ document.getElementById("captured").textContent="Captured: 0/10";
+});
+</script>
+</body>
+</html>
